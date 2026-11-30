@@ -51,13 +51,16 @@ export function toast(text, { action, onAction } = {}) {
   toastTimer = setTimeout(() => el.remove(), action ? 5000 : 2600);
 }
 
-// A sheet that slides up (a <dialog>). Returns the dialog element; it removes itself when closed.
+// A sheet that slides up (a <dialog>). Returns the dialog element; it removes itself when closed,
+// also when a link in it goes to another page.
 export function sheet(html, { className = '' } = {}) {
   const d = document.createElement('dialog');
   d.className = `sheet ${className}`;
   d.innerHTML = `<div class="sheet-inner">${html}</div>`;
   document.body.append(d);
-  d.addEventListener('close', () => d.remove());
+  const leave = () => d.close();
+  window.addEventListener('hashchange', leave);
+  d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); d.remove(); });
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // tap next to it closes it
   d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => d.close()));
   d.showModal();

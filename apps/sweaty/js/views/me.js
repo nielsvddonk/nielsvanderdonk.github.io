@@ -6,8 +6,11 @@ import * as model from '../model.js';
 import * as plan from '../plan.js';
 import * as cal from '../calories.js';
 import * as nav from '../nav.js';
+import * as strength from '../strength.js';
 import { GEAR } from '../../data/exercises.js';
-import { splits, sessions } from '../../data/sessions.js';
+import { FOCUS, sessions, splitsOf } from '../../data/sessions.js';
+import { skills } from '../../data/skills.js';
+import { chosen } from '../skills.js';
 import { defaults } from '../defaults.js';
 import { DAY_NAMES, DAY_SHORT, addDays, esc, fmt, fmtDate, fmtKg, fmtPace, fmtTime, mondayOf, num, parseTime, today } from '../util.js';
 import { seg, toast, wireSegs } from './parts.js';
@@ -73,7 +76,8 @@ function weekSummary(s) {
     parts.push(Object.entries(roles).sort(([a], [b]) => a - b).map(([k, r]) => `${DAY_SHORT[k]} ${names[r]}`).join(', ') + '.');
   }
   if (lifts) {
-    const list = lifts === 1 ? splits[1] : (splits[lifts] || splits[7]).slice(0, lifts);
+    const t = splitsOf(s.lift.focus);
+    const list = lifts === 1 ? t[1] : (t[lifts] || t[7]).slice(0, lifts);
     const names = [...new Set(list.map((k) => sessions[k].name))];
     parts.push(lifts === 1 ? `Strength: ${names.join(', ')}, taking turns week by week.` : `Strength: ${names.join(', ')}.`);
   }
@@ -82,11 +86,23 @@ function weekSummary(s) {
   return parts.join(' ');
 }
 
+// What a strength session looks like now, with your focus, style, skills and gear.
+function liftSummary(s) {
+  const lifts = s.days.filter((d) => d.lift).length;
+  if (!lifts) return 'No strength days yet: tap Strength on a day under Your week.';
+  const list = chosen(s);
+  const b = strength.build(s, plan.liftList(s, lifts)[0], { skill: list[0], levels: model.skillLevels() });
+  if (!b?.items.length) return '';
+  const skill = list.length ? ` It starts with ${esc(skills[list[0]].name.toLowerCase())}${list.length > 1 ? ', taking turns with your other skills' : ''}.` : '';
+  return `${esc(b.name)}, for example: ${b.items.map((it) => esc(strength.find(s, it.id)?.name)).join(', ')} (about ${b.minutes} min).${skill}`;
+}
+
 // ---------- The form ----------
 
 function formHtml(s, { setup }) {
   const kg = model.weightOn(today());
   const gearOn = new Set(s.lift.gear);
+  const skillsOn = new Set(s.lift.skills || []);
   return `
     <section class="card form-card">
       <h2>You</h2>
@@ -143,6 +159,10 @@ function formHtml(s, { setup }) {
 
     <section class="card form-card">
       <h2>Strength</h2>
+      ${group('Train for', seg('lift.focus', s.lift.focus, FOCUS), 'All-round: most of the work goes to chest, back, shoulders and arms, as your running already trains your legs. Stronger running: more legs, hips and core.')}
+      ${group('Style', seg('lift.style', s.lift.style, strength.STYLES), 'Mix: push-ups and dips with your bodyweight, the rest with weights. Bodyweight: calisthenics, with weights only where nothing else fits.')}
+      ${group('Skills to work towards', `<div class="chips">${Object.entries(skills).map(([k, sk]) => `<button type="button" class="chip${skillsOn.has(k) ? ' is-on' : ''}" data-skill="${k}" aria-pressed="${skillsOn.has(k)}">${esc(sk.name)}</button>`).join('')}</div>`,
+        `Step by step, first thing in your sessions${s.lift.focus === 'run' ? '' : ' and after easy runs'}.${setup ? '' : ' <a href="#/skills">See the steps</a>.'}`)}
       ${group('A session takes about', seg('lift.minutes', s.lift.minutes, [[30, '30 min'], [45, '45 min'], [60, '60 min']]))}
       ${group('Equipment at home', `<div class="chips">${GEAR.map(([k, label]) => `<button type="button" class="chip${gearOn.has(k) ? ' is-on' : ''}" data-gear="${k}" aria-pressed="${gearOn.has(k)}">${esc(label)}</button>`).join('')}</div>`, 'The floor and your own body always count.')}
       <div class="row2">
@@ -150,6 +170,7 @@ function formHtml(s, { setup }) {
         ${field('Barbell goes up by', input('lift.step.barbell', s.lift.step.barbell, { unit: 'kg', placeholder: '2.5' }))}
       </div>
       <p class="hint">The smallest step your weights allow: Sweaty adds this when you're ready for more.</p>
+      <p class="summary" data-summary="lift"></p>
       ${setup ? '' : `<p class="small"><a href="#/exercises">Exercise library</a>${Object.keys(s.swaps || {}).length ? ` · <button type="button" class="link" data-act="reset-swaps">Undo your ${Object.keys(s.swaps).length} swapped exercises</button>` : ''}</p>`}
     </section>`;
 }
@@ -161,6 +182,7 @@ function wireForm(root, getDraft, onChange) {
     root.querySelector('[data-summary="goal"]').innerHTML = goalSummary(s, kg);
     root.querySelector('[data-summary="run"]').innerHTML = runSummary(s);
     root.querySelector('[data-summary="week"]').innerHTML = weekSummary(s);
+    root.querySelector('[data-summary="lift"]').innerHTML = liftSummary(s);
   };
   root.addEventListener('change', (e) => {
     const el = e.target.closest('[data-path]');
@@ -204,6 +226,20 @@ function wireForm(root, getDraft, onChange) {
       gear.classList.toggle('is-on', set.has(gear.dataset.gear));
       gear.setAttribute('aria-pressed', String(set.has(gear.dataset.gear)));
       onChange();
+      update();
+      return;
+    }
+    const skill = e.target.closest('[data-skill]');
+    if (skill) {
+      const k = skill.dataset.skill;
+      const set = new Set(s.lift.skills || []);
+      if (set.has(k)) set.delete(k); else set.add(k);
+      s.lift.skills = Object.keys(skills).filter((x) => set.has(x));
+      skill.classList.toggle('is-on', set.has(k));
+      skill.setAttribute('aria-pressed', String(set.has(k)));
+      if (set.has(k) && skills[k].needs && !s.lift.gear.includes(skills[k].needs)) toast(`${skills[k].name} needs a ${GEAR.find(([g]) => g === skills[k].needs)?.[1].toLowerCase()}: tick it under Equipment`);
+      onChange();
+      update();
     }
   });
   update();
@@ -271,6 +307,7 @@ export function meView(el) {
     <section class="card form-card">
       <h2>Lists</h2>
       <p><a href="#/exercises">Exercises</a> <span class="muted small">— the library by muscle, and your own</span></p>
+      <p><a href="#/skills">Skills</a> <span class="muted small">— handstand walk and more, step by step</span></p>
       <p><a href="#/me/foods">My foods</a> <span class="muted small">— ${fmt((draft.myFoods || []).length)} of your own</span></p>
     </section>
     <section class="card form-card">

@@ -9,6 +9,7 @@
 //   #/food[/<day>]         food and weight             #/food/<day>/add   add food
 //   #/me                   settings                    #/me/foods         your own foods
 //   #/exercises[/<id>]     the exercises: how to, pictures, your own
+//   #/skills               skills to work towards (handstand walk, …), step by step
 //   #/setup                the first time
 //
 // Each page is a function (el, args) that fills `el` and may return { refresh(), destroy() }.
@@ -24,6 +25,7 @@ import foodView from './views/food.js';
 import foodAddView from './views/food-add.js';
 import { meView, setupView, myFoodsView } from './views/me.js';
 import { libraryView, exerciseView } from './views/library.js';
+import skillsView from './views/skills.js';
 
 const DAY = '(\\d{4}-\\d{2}-\\d{2})';
 const routes = [
@@ -39,6 +41,7 @@ const routes = [
   { re: /^\/me\/foods$/, view: myFoodsView, tab: 'me' },
   { re: /^\/exercises$/, view: libraryView, tab: 'exercises' },
   { re: /^\/exercises\/([\w%-]+)$/, view: exerciseView, tab: 'exercises', args: (m) => ({ id: m[1] }) },
+  { re: /^\/skills$/, view: skillsView, tab: 'exercises' },
   { re: /^\/setup$/, view: setupView, focus: true },
 ];
 

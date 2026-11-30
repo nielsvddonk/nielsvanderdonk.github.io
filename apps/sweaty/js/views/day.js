@@ -6,7 +6,8 @@ import * as model from '../model.js';
 import * as plan from '../plan.js';
 import * as strength from '../strength.js';
 import * as nav from '../nav.js';
-import { routines, sessions } from '../../data/sessions.js';
+import { routines, sessions, splitsOf } from '../../data/sessions.js';
+import { skills } from '../../data/skills.js';
 import { DAY_SHORT, addDays, dayName, esc, fmt, fmtDate, fmtKm, fmtPace, fmtTime, local, num, sum, today, weekday } from '../util.js';
 import { ICON, bar, mark, sheet, toast } from './parts.js';
 
@@ -88,7 +89,7 @@ export default function dayView(el, { date }) {
     if (!d.lift && !d.liftDone.length) return '';
     const st = d.status.lift;
     const l = d.lift;
-    const session = l ? strength.build(s, l.key, l.mod) : null;
+    const session = l ? strength.build(s, l.key, { ...l.mod, levels: model.skillLevels() }) : null;
     const going = l && local.get(progressKey(date, l.key));
     const done = d.liftDone.map((row) => {
       const x = row.data;
@@ -101,7 +102,7 @@ export default function dayView(el, { date }) {
         <div class="card-top"><span class="kicker">Strength${session ? ` · about ${session.minutes} min` : ''}${l?.optional ? ' · optional' : ''}</span>${mark(st)}</div>
         ${session ? `
           <h2>${esc(l.name)}</h2>
-          <ol class="ex-list">${session.items.map((it) => `<li><a href="#/exercises/${encodeURIComponent(it.id)}">${esc(strength.find(s, it.id)?.name)}</a><span class="muted">${strength.dose(it)}</span></li>`).join('')}</ol>
+          <ol class="ex-list">${session.items.map((it) => `<li><span>${it.skill ? `<a class="skill-tag" href="#/skills">${esc(skills[it.skill].name)}</a>` : ''}<a href="#/exercises/${encodeURIComponent(it.id)}">${esc(strength.find(s, it.id)?.name)}</a></span><span class="muted">${strength.dose(it)}</span></li>`).join('')}</ol>
           ${note ? `<p class="hint">${note}</p>` : ''}` : ''}
         ${done ? `<ul class="done-list">${done}</ul>` : ''}
         ${st === 'todo' || st === 'missed' ? `
@@ -116,7 +117,7 @@ export default function dayView(el, { date }) {
   function extraCard(s, d) {
     if (!d.extra && !d.extraDone.length) return '';
     const st = d.status.extra;
-    const session = d.extra ? strength.build(s, d.extra) : null;
+    const session = d.extra ? strength.build(s, d.extra, { levels: model.skillLevels() }) : null;
     const going = d.extra && local.get(progressKey(date, d.extra));
     const done = d.extraDone.map((row) => `<li>${ICON.check}<span><strong>${esc(row.data.name)}</strong> in ${row.data.min} min</span></li>`).join('');
     return `
@@ -163,6 +164,13 @@ export default function dayView(el, { date }) {
         </div>`}`;
   }
 
+  // The sessions of what you train for (Me → Strength), and the one the day has now.
+  function liftChoices(s, current) {
+    const keys = [...new Set(Object.values(splitsOf(s.lift.focus)).flat())];
+    if (current && sessions[current] && !keys.includes(current)) keys.push(current);
+    return keys;
+  }
+
   function openChange() {
     const s = model.settings();
     const d = model.day(date);
@@ -193,7 +201,7 @@ export default function dayView(el, { date }) {
         <label class="field"><span class="label">Strength</span>
           <select name="lift">
             ${base.lift ? `<option value="plan">As planned: ${esc(base.lift.name)}</option>` : ''}
-            ${Object.entries(sessions).map(([k, tpl]) => `<option value="${k}">${esc(tpl.name)}</option>`).join('')}
+            ${liftChoices(s, d.lift?.key).map((k) => `<option value="${k}">${esc(sessions[k].name)}</option>`).join('')}
             <option value="none">No strength</option>
           </select>
         </label>

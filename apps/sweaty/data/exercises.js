@@ -12,6 +12,7 @@
 //   muscles  separated by spaces, the main one first (see MUSCLES below).
 //   options  time: [30, 60]   a hold, in seconds, instead of reps
 //            side: true       done on each side
+//            unit: 'steps'    counted in steps instead of reps (walking on your hands)
 //            easier / harder  the id of an easier or harder version (Sweaty suggests it)
 //
 // Easier: the Exercises tab in the app. Add your own exercises there, or change any exercise
@@ -42,14 +43,14 @@ export const PATTERNS = {
   squat: 'Squat', lunge: 'Single leg', hinge: 'Hip hinge', bridge: 'Glute bridge', legcurl: 'Hamstring curl',
   calves: 'Calves', push: 'Push', press: 'Overhead press', row: 'Row', lats: 'Lats', rear: 'Upper back',
   raise: 'Side shoulders', curl: 'Biceps', triceps: 'Triceps', fly: 'Chest fly', core: 'Core',
-  side: 'Side core', hips: 'Hips', carry: 'Carry', plyo: 'Jumps', drills: 'Running drills', mobility: 'Mobility',
+  side: 'Side core', hips: 'Hips', carry: 'Carry', balance: 'Hand balance', plyo: 'Jumps', drills: 'Running drills', mobility: 'Mobility',
 };
 
 // Rest between sets, in seconds.
 export const REST = {
   squat: 120, hinge: 120, lunge: 90, bridge: 90, push: 90, press: 90, row: 90, lats: 90,
   legcurl: 75, fly: 60, raise: 60, rear: 60, curl: 60, triceps: 60, carry: 60,
-  calves: 45, core: 45, side: 45, hips: 45, plyo: 75, drills: 30, mobility: 10,
+  calves: 45, core: 45, side: 45, hips: 45, balance: 75, plyo: 75, drills: 30, mobility: 10,
 };
 
 // What each kind of exercise is good for, and how to do it well (shown on every exercise's page).
@@ -73,6 +74,7 @@ export const PATTERN_INFO = {
   side: { why: 'Side core and hips keep your pelvis level on every stride.', tips: ['Body in one straight line.', 'Push your hips up, don’t let them sag.', 'Do your weaker side first.'] },
   hips: { why: 'Small hip muscles keep your knees and hips in line. Weak ones are behind many running injuries.', tips: ['Slow and controlled, no swinging.', 'You should feel it on the side of your bum.', 'Keep your pelvis still.'] },
   carry: { why: 'Grip, core and posture in one simple, very effective exercise.', tips: ['Stand tall, shoulders down.', 'Short steps, breathe normally.', 'Don’t lean towards the weight.'] },
+  balance: { why: 'Holding yourself up on your hands builds strong shoulders, wrists and core — and you can see yourself get better every week.', tips: ['Warm up your wrists first.', 'Short and often beats long and rare: a few minutes most days.', 'Fingers spread, push the floor away, shoulders by your ears.', 'Learn to bail before you need it: turn your hips and step down to the side.'] },
   plyo: { why: 'Jumping makes your muscles and tendons springy: you use less energy per step.', tips: ['Land softly and quietly, knees soft.', 'Rest enough: every jump should be good.', 'Stop when the jumps get sloppy.'] },
   drills: { why: 'Running drills practise good form: quick feet, knees up, landing under your hips.', tips: ['Do them after an easy warm-up jog, before a hard run or a race.', 'Stay tall, light and quick.', 'About 20 metres per drill; walk back.'] },
   mobility: { why: 'To move well and feel looser after running and sitting.', tips: ['Breathe slowly and relax into the stretch.', 'Never push into pain.', 'Hold still stretches for 30–60 seconds.'] },
@@ -106,14 +108,17 @@ export const exercises = [
   x('split-squat', 'Split squat', 'lunge', '', 'quads glutes', 'Stand in a long stride. Lower your back knee straight down towards the floor and push back up.', { side: true, harder: 'bulgarian-split-squat' }),
   x('lateral-lunge', 'Side lunge', 'lunge', '', 'quads glutes hips', 'Step wide to one side and sit into that hip, the other leg straight. Push back to standing.', { side: true }),
   x('walking-lunge', 'Walking lunge with dumbbells', 'lunge', 'dumbbell', 'quads glutes', 'A dumbbell in each hand. Lunge forward, one leg after the other, across the room.', { side: true }),
-  x('chair-pistol', 'One-leg squat to a chair', 'lunge', 'chair', 'quads glutes core', 'Stand on one leg in front of a chair. Sit down slowly on that leg, then stand back up on it.', { side: true, easier: 'step-up' }),
+  x('chair-pistol', 'One-leg squat to a chair', 'lunge', 'chair', 'quads glutes core', 'Stand on one leg in front of a chair. Sit down slowly on that leg, then stand back up on it.', { side: true, easier: 'step-up', harder: 'assisted-pistol' }),
 
   x('db-split-squat', 'Split squat with dumbbells', 'lunge', 'dumbbell', 'quads glutes', 'A dumbbell in each hand, long stride. Lower your back knee straight down towards the floor and push back up.', { side: true, easier: 'split-squat' }),
   x('cossack-squat', 'Cossack squat', 'lunge', '', 'quads glutes hips', 'A very wide stance. Sit down over one leg while the other stays straight, toes up. Shift across to the other side.', { side: true }),
   x('curtsy-lunge', 'Curtsy lunge', 'lunge', '', 'glutes quads hips', 'Step one leg back and across behind the other, like a curtsy, and lower down. Push back up.', { side: true }),
   x('lateral-step-down', 'Lateral step-down', 'lunge', '', 'quads glutes hips', 'Stand sideways on the bottom stair. Slowly lower the outside heel towards the floor by bending your standing knee, then push back up. Knee stays over your toes.', { side: true }),
-  x('skater-squat', 'Skater squat', 'lunge', '', 'quads glutes', 'Stand on one leg, the other knee bent behind you. Lower until that back knee almost touches the floor, arms forward, then stand up.', { side: true, easier: 'reverse-lunge' }),
+  x('skater-squat', 'Skater squat', 'lunge', '', 'quads glutes', 'Stand on one leg, the other knee bent behind you. Lower until that back knee almost touches the floor, arms forward, then stand up.', { side: true, easier: 'reverse-lunge', harder: 'shrimp-squat' }),
   x('db-side-lunge', 'Side lunge with a dumbbell', 'lunge', 'dumbbell', 'quads glutes hips', 'Hold one dumbbell at your chest. Step wide to one side and sit into that hip, the other leg straight. Push back.', { side: true, easier: 'lateral-lunge' }),
+  x('assisted-pistol', 'Assisted pistol squat', 'lunge', '', 'quads glutes core', 'Hold a door frame with one hand. Stand on one leg, the other straight out in front, and squat all the way down and back up. Use your hand as little as you can.', { side: true, easier: 'chair-pistol', harder: 'pistol-squat' }),
+  x('pistol-squat', 'Pistol squat', 'lunge', '', 'quads glutes core', 'Stand on one leg with the other straight out in front of you and your arms forward. Squat all the way down and stand back up, without help.', { side: true, easier: 'assisted-pistol' }),
+  x('shrimp-squat', 'Shrimp squat', 'lunge', '', 'quads glutes', 'Stand on one leg and hold the other foot behind you. Lower until your back knee touches the floor, then stand up.', { side: true, easier: 'skater-squat' }),
   // ---------- Hip hinge ----------
   x('barbell-rdl', 'Romanian deadlift', 'hinge', 'barbell', 'hamstrings glutes lowerback', 'Stand tall, bar against your thighs. Push your hips back with soft knees until you feel your hamstrings, then stand up. Back flat.', { easier: 'db-rdl' }),
   x('single-leg-rdl', 'Single-leg Romanian deadlift', 'hinge', 'dumbbell', 'hamstrings glutes core', 'A dumbbell in the opposite hand. Stand on one leg, tip forward as the other leg goes back, hips level, then stand up.', { side: true, easier: 'single-leg-reach' }),
@@ -167,12 +172,12 @@ export const exercises = [
   x('push-up', 'Push-up', 'push', '', 'chest triceps shoulders core', 'Hands under your shoulders, body in one straight line. Lower your chest to just above the floor, push back up.', { easier: 'incline-push-up', harder: 'decline-push-up' }),
   x('db-floor-press', 'Floor press with dumbbells', 'push', 'dumbbell', 'chest triceps shoulders', 'Lie on the floor, knees bent, dumbbells above your chest. Lower until your upper arms touch the floor, press up.'),
   x('barbell-floor-press', 'Floor press with the barbell', 'push', 'barbell', 'chest triceps shoulders', 'Lie on the floor with the bar over your chest (roll it up from your hips). Lower until your elbows touch the floor, press up.'),
-  x('decline-push-up', 'Decline push-up', 'push', 'chair', 'chest shoulders triceps', 'A push-up with your feet on a chair.', { easier: 'push-up' }),
+  x('decline-push-up', 'Decline push-up', 'push', 'chair', 'chest shoulders triceps', 'A push-up with your feet on a chair.', { easier: 'push-up', harder: 'archer-push-up' }),
   x('dumbbell-push-up', 'Deep push-up on dumbbells', 'push', 'dumbbell', 'chest triceps shoulders', 'A push-up with your hands on the dumbbell handles, so you can go deeper.', { easier: 'push-up', harder: 'decline-push-up' }),
   x('incline-push-up', 'Incline push-up', 'push', 'chair', 'chest triceps shoulders', 'A push-up with your hands on the seat of a chair that stands against a wall.', { easier: 'knee-push-up', harder: 'push-up' }),
   x('knee-push-up', 'Knee push-up', 'push', '', 'chest triceps shoulders', 'A push-up from your knees, body straight from knees to head.', { harder: 'push-up' }),
   x('wide-push-up', 'Wide push-up', 'push', '', 'chest shoulders', 'A push-up with your hands wider than your shoulders.'),
-  x('archer-push-up', 'Archer push-up', 'push', '', 'chest triceps shoulders', 'A wide push-up where you lower towards one hand while the other arm stays straight.', { side: true, easier: 'wide-push-up' }),
+  x('archer-push-up', 'Archer push-up', 'push', '', 'chest triceps shoulders', 'A wide push-up where you lower towards one hand while the other arm stays straight.', { side: true, easier: 'wide-push-up', harder: 'incline-one-arm-push-up' }),
 
   x('slow-push-up', 'Slow push-up', 'push', '', 'chest triceps shoulders', 'A push-up taking 3 seconds on the way down, with a short pause at the bottom.', { easier: 'push-up', harder: 'decline-push-up' }),
   x('spiderman-push-up', 'Spider-Man push-up', 'push', '', 'chest triceps core hips', 'On the way down, bring one knee towards the elbow on the same side. Alternate sides.', { side: true }),
@@ -181,12 +186,14 @@ export const exercises = [
   x('clap-push-up', 'Clap push-up', 'push', '', 'chest triceps shoulders', 'Push up so fast that your hands leave the floor, clap, and land softly. For when normal push-ups are easy.', { easier: 'push-up' }),
   x('pseudo-planche-push-up', 'Pseudo planche push-up', 'push', '', 'chest shoulders triceps core', 'Hands next to your hips, fingers turned out, lean forward so your shoulders are past your hands. Push up from there. Very hard.', { easier: 'decline-push-up' }),
   x('single-arm-floor-press', 'Single-arm floor press', 'push', 'dumbbell', 'chest triceps core', 'A floor press with one dumbbell. Your body wants to roll: don’t let it.', { side: true }),
+  x('incline-one-arm-push-up', 'One-arm push-up on a chair', 'push', 'chair', 'chest triceps core', 'One hand on the seat of a chair that stands against a wall, feet wide. Lower your chest to the chair on one arm and push back up.', { side: true, easier: 'archer-push-up', harder: 'one-arm-push-up' }),
+  x('one-arm-push-up', 'One-arm push-up', 'push', '', 'chest triceps core', 'Feet wide, one hand under your chest, the other behind your back. Lower under control and push back up.', { side: true, easier: 'incline-one-arm-push-up' }),
   // ---------- Overhead press ----------
   x('db-shoulder-press', 'Shoulder press', 'press', 'dumbbell', 'shoulders triceps', 'Dumbbells at shoulder height, standing tall. Press them straight up without leaning back, lower slowly.'),
   x('barbell-overhead-press', 'Overhead press', 'press', 'barbell', 'shoulders triceps core', 'Lift the bar to your shoulders. Squeeze your glutes and press it overhead, head through at the top.'),
   x('arnold-press', 'Arnold press', 'press', 'dumbbell', 'shoulders triceps', 'Start with the dumbbells in front of your shoulders, palms facing you. Turn your palms out as you press up.'),
   x('pike-push-up', 'Pike push-up', 'press', '', 'shoulders triceps', 'Hips high in an upside-down V. Bend your elbows to lower your head towards the floor, push back up.', { harder: 'elevated-pike-push-up' }),
-  x('elevated-pike-push-up', 'Pike push-up with feet on a chair', 'press', 'chair', 'shoulders triceps', 'The pike push-up with your feet on a chair.', { easier: 'pike-push-up' }),
+  x('elevated-pike-push-up', 'Pike push-up with feet on a chair', 'press', 'chair', 'shoulders triceps', 'The pike push-up with your feet on a chair.', { easier: 'pike-push-up', harder: 'wall-hspu-negative' }),
   x('single-arm-press', 'Single-arm shoulder press', 'press', 'dumbbell', 'shoulders triceps core', 'Press one dumbbell at a time, the other hand on your belly to stay straight.', { side: true }),
 
   x('z-press', 'Z press', 'press', 'dumbbell', 'shoulders triceps core', 'Sit on the floor with your legs straight out. Press the dumbbells overhead without leaning back: honest shoulder work.'),
@@ -195,7 +202,8 @@ export const exercises = [
   x('barbell-push-press', 'Push press', 'press', 'barbell', 'shoulders triceps quads', 'Bar at your shoulders. Dip your knees a little, drive up and use that to press the bar overhead. Heavier than a strict press.'),
   x('landmine-press', 'Landmine press', 'press', 'barbell', 'shoulders chest triceps core', 'Put one end of the barbell in a corner (a towel protects the wall). Hold the other end at your shoulder and press it up and forward.', { side: true }),
   x('db-clean-press', 'Dumbbell clean and press', 'press', 'dumbbell', 'shoulders glutes hamstrings', 'Dumbbells at your sides. Hinge, pull them to your shoulders in one move, then press them overhead.'),
-  x('wall-handstand', 'Wall handstand hold', 'press', '', 'shoulders triceps core', 'Walk your feet up a wall until you’re upside down on your hands, chest towards the wall, and hold. Come down the same way.', { time: [15, 40], easier: 'elevated-pike-push-up' }),
+  x('wall-hspu-negative', 'Wall handstand push-up, lowering only', 'press', '', 'shoulders triceps', 'From a chest-to-wall handstand, lower your head slowly (3–5 seconds) towards the floor. Come down, and start the next one from the top.', { easier: 'elevated-pike-push-up', harder: 'wall-hspu' }),
+  x('wall-hspu', 'Wall handstand push-up', 'press', '', 'shoulders triceps', 'In a chest-to-wall handstand, lower your head to the floor and push all the way back up. The strongest shoulder exercise without weights.', { easier: 'wall-hspu-negative' }),
   // ---------- Row ----------
   x('db-row', 'One-arm dumbbell row', 'row', 'dumbbell chair', 'back biceps', 'One hand and knee on a chair, back flat. Pull the dumbbell up to your hip, lower slowly.', { side: true }),
   x('barbell-row', 'Bent-over row', 'row', 'barbell', 'back biceps lowerback', 'Hinge forward to about 45°, back flat. Pull the bar to your lower ribs, lower slowly.'),
@@ -257,7 +265,7 @@ export const exercises = [
   x('towel-curl', 'Towel curl', 'curl', '', 'biceps forearms', 'Stand on the middle of a towel with one foot and hold both ends. Curl up hard while your leg pushes back a little: slow up, slow down. Works anywhere.'),
   // ---------- Triceps ----------
   x('overhead-extension', 'Overhead triceps extension', 'triceps', 'dumbbell', 'triceps', 'Hold one dumbbell overhead with both hands. Lower it behind your head, extend back up.'),
-  x('chair-dip', 'Chair dip', 'triceps', 'chair', 'triceps chest shoulders', 'Hands on the edge of a chair behind you, legs out. Bend your elbows to 90°, push back up.'),
+  x('chair-dip', 'Chair dip', 'triceps', 'chair', 'triceps chest shoulders', 'Hands on the edge of a chair behind you, legs out. Bend your elbows to 90°, push back up.', { harder: 'chair-dips-two' }),
   x('db-skull-crusher', 'Lying triceps extension', 'triceps', 'dumbbell', 'triceps', 'Lie on the floor, dumbbells above you. Bend only your elbows to lower them next to your head, then extend.'),
   x('close-grip-push-up', 'Close-grip push-up', 'triceps', '', 'triceps chest', 'A push-up with your hands close together, elbows along your body.'),
   x('barbell-skull-crusher', 'Lying triceps extension with the barbell', 'triceps', 'barbell', 'triceps', 'Lie on the floor, bar above your chest. Bend only your elbows to lower it to your forehead, then extend.'),
@@ -267,6 +275,7 @@ export const exercises = [
   x('tate-press', 'Tate press', 'triceps', 'dumbbell', 'triceps', 'On your back, dumbbells above your chest with the ends touching. Bend your elbows out so the dumbbells lower to your chest, then press back up.'),
   x('one-arm-overhead-extension', 'One-arm overhead extension', 'triceps', 'dumbbell', 'triceps', 'One dumbbell overhead. Lower it behind your head, elbow pointing up, then straighten your arm.', { side: true }),
   x('chair-triceps-extension', 'Bodyweight triceps extension', 'triceps', 'chair', 'triceps', 'Kneel in front of a chair with your hands on the seat edge. Bend your elbows to lower your forehead towards your hands, then straighten.'),
+  x('chair-dips-two', 'Dips between two chairs', 'triceps', 'chair', 'triceps chest shoulders', 'Two sturdy chairs back to back, a body-width apart. Hands on the backs, lift your feet and lower until your shoulders are just below your elbows, then push back up.', { easier: 'chair-dip' }),
   // ---------- Chest fly ----------
   x('floor-fly', 'Floor fly', 'fly', 'dumbbell', 'chest shoulders', 'Lie on the floor, dumbbells above your chest, arms slightly bent. Open your arms until your elbows touch the floor, bring them back together.'),
 
@@ -274,11 +283,11 @@ export const exercises = [
   x('svend-press', 'Svend press', 'fly', 'barbell', 'chest shoulders', 'Squeeze a weight plate between your palms at your chest and press it straight out, still squeezing, and back.'),
   x('band-fly', 'Band chest fly', 'fly', 'band', 'chest', 'Band anchored behind you at chest height. Bring your arms together in front of you, slightly bent, like a hug.'),
   // ---------- Core ----------
-  x('dead-bug', 'Dead bug', 'core', '', 'core', 'On your back, arms up, knees above your hips. Lower the opposite arm and leg slowly, keeping your lower back on the floor.', { side: true }),
+  x('hollow-hold', 'Hollow hold', 'core', '', 'core', 'On your back, press your lower back down, lift your shoulders and legs a little, and hold.', { time: [20, 40], easier: 'dead-bug', harder: 'hollow-rock' }),
+  x('leg-raise', 'Lying leg raise', 'core', '', 'core hips', 'On your back, legs straight. Raise them to vertical and lower slowly, without your back arching.'),
+  x('dead-bug', 'Dead bug', 'core', '', 'core', 'On your back, arms up, knees above your hips. Lower the opposite arm and leg slowly, keeping your lower back on the floor.', { side: true, harder: 'hollow-hold' }),
   x('reverse-crunch', 'Reverse crunch', 'core', '', 'core', 'On your back, knees bent up. Curl your hips off the floor towards your chest, lower slowly.'),
   x('plank', 'Plank', 'core', '', 'core shoulders', 'Forearms under your shoulders, body in one straight line. Squeeze your glutes and belly.', { time: [30, 60] }),
-  x('hollow-hold', 'Hollow hold', 'core', '', 'core', 'On your back, press your lower back down, lift your shoulders and legs a little, and hold.', { time: [20, 40] }),
-  x('leg-raise', 'Lying leg raise', 'core', '', 'core hips', 'On your back, legs straight. Raise them to vertical and lower slowly, without your back arching.'),
   x('bird-dog', 'Bird dog', 'core', '', 'core lowerback glutes', 'On hands and knees, stretch out the opposite arm and leg, hold a second, switch.', { side: true }),
   x('mountain-climber', 'Mountain climbers', 'core', '', 'core shoulders hips', 'In push-up position, drive your knees to your chest one after the other.', { time: [30, 45] }),
   x('russian-twist', 'Russian twist', 'core', 'dumbbell', 'core', 'Sit leaning back, a dumbbell in both hands. Turn it to one side, then the other.'),
@@ -294,8 +303,13 @@ export const exercises = [
   x('plank-up-down', 'Plank up-down', 'core', '', 'core shoulders triceps', 'From a forearm plank, push up onto one hand, then the other, then back down to your forearms. Hips stay still.'),
   x('v-up', 'V-up', 'core', '', 'core hips', 'On your back, arms overhead. Lift your legs and upper body at the same time to touch your toes, lower slowly.', { easier: 'reverse-crunch' }),
   x('hanging-knee-raise', 'Hanging knee raise', 'core', 'pullupbar', 'core hips forearms', 'Hang from the bar and pull your knees up to your chest without swinging, lower slowly.'),
-  x('l-sit', 'L-sit between two chairs', 'core', 'chair', 'core triceps hips', 'Two sturdy chairs side by side, hands on the seats. Push yourself up, lift your legs (bent or straight) and hold.', { time: [10, 30] }),
+  x('l-sit', 'L-sit between two chairs', 'core', 'chair', 'core triceps hips', 'Two sturdy chairs side by side, hands on the seats. Push yourself up, lift your legs straight out in front and hold.', { time: [10, 30], easier: 'one-leg-l-sit', harder: 'floor-l-sit' }),
   x('turkish-get-up', 'Turkish get-up', 'core', 'dumbbell', 'core shoulders glutes', 'From lying on your back with a dumbbell straight up in one hand, stand up step by step while the arm stays straight up, then lie back down. Learn it light.', { side: true }),
+  x('hollow-rock', 'Hollow rock', 'core', '', 'core', 'In a hollow hold, rock back and forth like a rocking chair without losing the banana shape.', { easier: 'hollow-hold' }),
+  x('tuck-sit', 'Tuck hold between chairs', 'core', 'chair', 'core triceps hips', 'Hands on two sturdy chairs, push yourself up with straight arms and pull your knees to your chest. Hold.', { time: [10, 30], harder: 'one-leg-l-sit' }),
+  x('one-leg-l-sit', 'One-leg L-sit', 'core', 'chair', 'core triceps hips', 'Like the tuck hold between chairs, with one leg straight out in front. Switch legs halfway.', { time: [10, 30], easier: 'tuck-sit', harder: 'l-sit' }),
+  x('floor-l-sit', 'L-sit on the floor', 'core', '', 'core triceps hips', 'Sit with straight legs, hands on the floor beside your hips. Push down hard and lift everything off the floor, legs straight.', { time: [5, 20], easier: 'l-sit' }),
+  x('dragon-flag', 'Dragon flag', 'core', 'bench', 'core', 'Lie on a bench or sofa and hold it behind your head. Lift your whole body up onto your shoulders and lower it slowly as one straight line. Start with only the lowering.', { easier: 'v-up' }),
   // ---------- Side core ----------
   x('side-plank', 'Side plank', 'side', '', 'core hips', 'On one forearm and the side of your feet, body straight. Hold your hips high.', { time: [20, 45], side: true, harder: 'copenhagen-plank' }),
   x('copenhagen-plank', 'Copenhagen plank', 'side', 'chair', 'hips core', 'A side plank with your top leg on a chair seat (knee on it is easier, ankle is harder). Lift your hips and hold.', { time: [15, 30], side: true, easier: 'side-plank' }),
@@ -325,6 +339,20 @@ export const exercises = [
   x('farmer-carry', 'Farmer’s carry', 'carry', 'dumbbell', 'forearms core back', 'Hold a heavy dumbbell in each hand and walk tall with short steps.', { time: [30, 60] }),
 
   x('overhead-carry', 'Overhead carry', 'carry', 'dumbbell', 'shoulders core', 'Hold a dumbbell straight overhead (or one in each hand) and walk tall, ribs down.', { time: [20, 40] }),
+
+  // ---------- Hand balance ----------
+  x('pike-hold', 'Elevated pike hold', 'balance', 'chair', 'shoulders core triceps', 'Feet on a chair, hands on the floor, hips stacked high over your shoulders. Push the floor away with straight arms and hold. Your first time upside down.', { time: [20, 45], harder: 'wall-walk' }),
+  x('wall-walk', 'Wall walk', 'balance', '', 'shoulders core triceps', 'Start in a push-up position with your feet against a wall. Walk your feet up the wall and your hands in towards it until your chest nearly touches it, then walk back down slowly.', { easier: 'pike-hold', harder: 'wall-handstand' }),
+  x('wall-handstand', 'Chest-to-wall handstand', 'balance', '', 'shoulders core triceps', 'Walk up the wall until you’re upside down on your hands, chest and toes towards the wall. Hands shoulder-width, arms straight, push tall, legs squeezed together, and hold. Come down the same way.', { time: [20, 60], easier: 'wall-walk', harder: 'wall-shoulder-tap' }),
+  x('wall-shoulder-tap', 'Wall handstand shoulder taps', 'balance', '', 'shoulders core triceps', 'In a chest-to-wall handstand, shift your weight onto one hand and quickly tap that shoulder with the other. Alternate. Teaches you to stand on one hand at a time, which walking needs.', { side: true, easier: 'wall-handstand', harder: 'wall-side-walk' }),
+  x('wall-side-walk', 'Wall handstand side steps', 'balance', '', 'shoulders core triceps', 'In a chest-to-wall handstand, walk your hands a few small steps sideways along the wall, and back again. Count the steps.', { unit: 'steps', easier: 'wall-shoulder-tap', harder: 'handstand-toe-pull' }),
+  x('handstand-toe-pull', 'Handstand toe pulls', 'balance', '', 'shoulders core forearms', 'Kick up with your back to the wall so your heels rest against it. Press your fingers into the floor to pull your toes off the wall, and balance as long as you can. Count the seconds you’re free.', { time: [5, 20], easier: 'wall-handstand', harder: 'freestanding-handstand' }),
+  x('freestanding-handstand', 'Freestanding handstand', 'balance', '', 'shoulders core forearms', 'Kick up away from walls and hold the balance: grip the floor with your fingers when you tip over, push with the heels of your hands when you fall back. To bail, turn your hips and step down to the side.', { time: [5, 30], easier: 'handstand-toe-pull', harder: 'handstand-walk' }),
+  x('handstand-walk', 'Handstand walk', 'balance', '', 'shoulders core forearms', 'Kick up, let your body lean slightly forward, and take small quick steps with your hands to stay underneath it. Count the steps before you come down.', { unit: 'steps', easier: 'freestanding-handstand' }),
+  x('frog-stand', 'Frog stand', 'balance', '', 'shoulders core triceps', 'Squat down with your hands on the floor shoulder-width apart and your knees resting on the backs of your elbows. Lean forward until your feet lift off, and balance.', { time: [10, 30], harder: 'crow-pose' }),
+  x('crow-pose', 'Crow pose', 'balance', '', 'shoulders core triceps', 'Like the frog stand, but with your knees higher up on your upper arms. Lean forward, look ahead (not down) and lift both feet.', { time: [10, 30], easier: 'frog-stand', harder: 'planche-lean' }),
+  x('planche-lean', 'Planche lean', 'balance', '', 'shoulders chest core', 'In a push-up position with your fingers turned out, lean forward so your shoulders move past your hands. Arms straight, body tight, and hold.', { time: [15, 30], easier: 'crow-pose', harder: 'tuck-planche' }),
+  x('tuck-planche', 'Tuck planche', 'balance', '', 'shoulders chest core', 'From a frog stand, straighten your arms and lift your knees towards your chest so only your hands touch the floor. Very hard: every second counts.', { time: [3, 15], easier: 'planche-lean' }),
 
   // ---------- Jumps ----------
   x('jump-squat', 'Jump squat', 'plyo', '', 'quads glutes calves', 'Squat halfway down, then jump up as high as you can. Land softly and go straight into the next one.'),
@@ -360,6 +388,7 @@ export const exercises = [
   x('ankle-rocks', 'Knee-to-wall ankle rocks', 'mobility', '', 'calves', 'Foot a hand’s width from a wall. Push your knee towards the wall, heel down.', { side: true }),
   x('butterfly', 'Butterfly stretch', 'mobility', '', 'hips', 'Sit with the soles of your feet together, knees out. Let your knees sink and lean forward a little.', { time: [30, 45] }),
   x('downward-dog', 'Downward dog', 'mobility', '', 'calves hamstrings shoulders', 'Hands and feet on the floor, hips high. Pedal your heels down one after the other.', { time: [30, 45] }),
+  x('wrist-prep', 'Wrist warm-up', 'mobility', '', 'forearms', 'On hands and knees: rock forward and back over your hands, then turn your fingers to the sides and backwards and rock again, and finish with wrist circles. Always before hand balancing.', { time: [60, 90] }),
   x('inchworm', 'Inchworm', 'mobility', '', 'hamstrings shoulders core', 'From standing, bend down, walk your hands out to a push-up position, then walk your feet up to your hands. Repeat.'),
   x('hip-circles', 'Hip circles', 'mobility', '', 'hips', 'On hands and knees (or standing, holding a wall), draw big slow circles with one knee.', { side: true }),
   x('90-90-switch', '90/90 hip switches', 'mobility', '', 'hips glutes', 'Sit with both knees bent at 90°, one in front and one to the side. Rotate both knees over to the other side and back, back tall.'),

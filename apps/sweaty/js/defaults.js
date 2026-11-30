@@ -31,7 +31,15 @@ export function defaults() {
       { run: false, lift: false },
       { run: true, lift: false },
     ],
-    lift: { minutes: 45, gear: ['dumbbell', 'barbell', 'chair'], step: { dumbbell: 2, barbell: 2.5, kettlebell: 4 } },
+    lift: {
+      minutes: 45,
+      gear: ['dumbbell', 'barbell', 'chair'],
+      step: { dumbbell: 2, barbell: 2.5, kettlebell: 4 },
+      focus: 'muscle',       // 'muscle': all-round muscle, 'run': stronger running (data/sessions.js)
+      style: 'mix',          // 'weights', 'mix' or 'body' (bodyweight)
+      skills: ['handstand'], // skills to work towards (data/skills.js)
+      skillLevels: {},       // the step you set yourself: { handstand: { step: 2, at: <time> } }
+    },
     swaps: {},
     myFoods: [],
     myExercises: [],
@@ -46,7 +54,7 @@ export function complete(s) {
     body: { ...d.body, ...s.body },
     goal: { ...d.goal, ...s.goal },
     run: { ...d.run, ...s.run },
-    lift: { ...d.lift, ...s.lift, step: { ...d.lift.step, ...s.lift?.step } },
+    lift: { ...d.lift, ...s.lift, step: { ...d.lift.step, ...s.lift?.step }, skillLevels: { ...s.lift?.skillLevels } },
     days: Array.isArray(s.days) && s.days.length === 7 ? s.days : d.days,
   };
 }

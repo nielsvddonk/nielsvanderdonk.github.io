@@ -9,13 +9,15 @@ import * as strength from '../strength.js';
 import * as nav from '../nav.js';
 import { GEAR, MUSCLES, PATTERNS, PATTERN_INFO, REST } from '../../data/exercises.js';
 import { drawings, DRAWINGS_CREDIT as CREDIT } from '../../data/pictures.js';
-import { esc, fmt, fmtKg, fmtShort, howToVideo, local, uuid } from '../util.js';
+import { skills } from '../../data/skills.js';
+import { chosen } from '../skills.js';
+import { esc, fmtKg, fmtShort, howToVideo, local, uuid } from '../util.js';
 import { ICON, seg, sheet, toast, wireSegs } from './parts.js';
 import { bodyMap } from './body.js';
 
 const gearName = (g) => GEAR.find(([k]) => k === g)?.[1].toLowerCase() || g;
 const muscleName = (m) => MUSCLES.find(([k]) => k === m)?.[1] || m;
-const restText = (sec) => (sec >= 60 ? `${fmt(sec / 60, 1)} min` : `${sec} s`);
+const restText = (sec) => (sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
 const MUSCLE_FILTER = 'sweaty.library.muscle';
 const ONLY_MINE = 'sweaty.library.only';
 
@@ -78,8 +80,9 @@ export function exerciseInfo(s, ex, { links = true, history = true } = {}) {
     <h2 class="label">Good to know</h2>
     <ul class="facts">
       <li>${ex.gear.length ? `You need: ${esc(ex.gear.map(gearName).join(', '))}` : 'No gear needed'}${strength.canDo(ex, strength.owned(s)) ? '' : ' (you don’t have that)'}</li>
-      <li>${ex.time ? `A hold of ${ex.time[0]}–${ex.time[1]} seconds` : 'Counted in reps'}${ex.side ? ', each side' : ''}; rest ${restText(REST[ex.pattern] ?? 60)} between sets</li>
+      <li>${ex.time ? `A hold of ${ex.time[0]}–${ex.time[1]} seconds` : ex.unit === 'steps' ? 'Counted in steps (every move of a hand is one step)' : 'Counted in reps'}${ex.side ? ', each side' : ''}; rest ${restText(REST[ex.pattern] ?? 60)} between sets</li>
       ${other('Easier', easier)}${other('Harder', harder)}
+      ${Object.entries(skills).filter(([, sk]) => sk.steps.some(([id]) => id === ex.id)).map(([, sk]) => `<li>Step ${sk.steps.findIndex(([id]) => id === ex.id) + 1} of ${sk.steps.length} towards ${links ? `<a href="#/skills">${esc(sk.name.toLowerCase())}</a>` : esc(sk.name.toLowerCase())}</li>`).join('')}
     </ul>
     ${history ? `<h2 class="label">Your history</h2>${hist.length
       ? `<ul class="results">${hist.map((h) => `<li><div class="result"><span class="row-text"><span class="row-title">${esc(fmtShort(h.day))}</span><span class="row-meta">${esc(h.sets.map(setText).join(', '))}</span></span></div></li>`).join('')}</ul>`
@@ -89,6 +92,17 @@ export function exerciseInfo(s, ex, { links = true, history = true } = {}) {
 // ---------- The list ----------
 
 const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+// Your skills (handstand walk, …) and the step you're on, as a way into the Skills page.
+function skillsLink() {
+  const s = model.settings();
+  const levels = model.skillLevels();
+  const mine = chosen(s);
+  const line = mine.length
+    ? mine.map((k) => `${esc(skills[k].name)}: ${levels[k] >= skills[k].steps.length ? 'done!' : `step ${levels[k] + 1} of ${skills[k].steps.length}`}`).join(' · ')
+    : 'Handstand walk, pistol squat, L-sit and more';
+  return `<a class="skills-link" href="#/skills"><span class="row-text"><span class="kicker">Skills</span><span>${line}</span></span>${ICON.right}</a>`;
+}
 
 export function libraryView(el) {
   let muscle = local.get(MUSCLE_FILTER, '');
@@ -101,6 +115,7 @@ export function libraryView(el) {
       <h1>Exercises</h1>
       <button type="button" class="btn btn-primary btn-small" data-act="new">${ICON.plus} Add your own</button>
     </div>
+    ${skillsLink()}
     <p class="muted small" data-count></p>
     <div class="search"><input type="search" data-q placeholder="Search: squat, curl, plank…" autocomplete="off" aria-label="Search exercises"></div>
     <div class="chips" data-muscles>

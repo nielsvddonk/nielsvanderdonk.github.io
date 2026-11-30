@@ -4,6 +4,7 @@
 import * as store from './store.js';
 import * as plan from './plan.js';
 import * as strength from './strength.js';
+import * as skills from './skills.js';
 import * as cal from './calories.js';
 import { addDays, mondayOf, sum, today } from './util.js';
 
@@ -88,7 +89,7 @@ export function budget(date) {
   const runPlanned = !d.runs.length && d.status.run === 'todo' && later;
   const runKm = runPlanned ? d.run.km : sum(d.runs, (r) => r.data.km);
   const liftPlanned = !d.liftDone.length && d.status.lift === 'todo' && later;
-  const liftMin = liftPlanned ? strength.build(s, d.lift.key, d.lift.mod)?.minutes || 45 : sum(d.liftDone, (w) => w.data.min);
+  const liftMin = liftPlanned ? strength.build(s, d.lift.key, { ...d.lift.mod, levels: skillLevels() })?.minutes || 45 : sum(d.liftDone, (w) => w.data.min);
   const extraMin = sum(d.extraDone, (w) => w.data.min);
   const fuelDay = ['long', 'race'].includes(d.run?.type) || d.runs.some((r) => ['long', 'race'].includes(r.data.type)) || d.week.phase === 'race';
   return { ...cal.budget(s, kg, { runKm, liftMin, extraMin, fuelDay }), kg, runKm, liftMin, runPlanned, liftPlanned };
@@ -145,3 +146,14 @@ export function history(exId, before = '9999-12-31') {
   return out.sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1));
 }
 export const lastTime = (exId, before) => history(exId, before)[0] || null;
+
+// ---------- Skills ----------
+
+// The step you're on of every skill ({ handstand: 3, … }), worked out again when something changes.
+let levelCache = null;
+store.onChange(() => { levelCache = null; });
+export function skillLevels() {
+  if (!levelCache) levelCache = skills.levels(settings(), store.all('workout'));
+  return levelCache;
+}
+export const skillBest = (exId) => skills.best(exId, store.all('workout'));

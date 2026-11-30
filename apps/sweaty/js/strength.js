@@ -2,6 +2,7 @@
 
 import { exercises, REST, WEIGHTED } from '../data/exercises.js';
 import { sessions, routines } from '../data/sessions.js';
+import * as skills from './skills.js';
 import { fmtKg } from './util.js';
 
 // The library: the exercises from data/exercises.js with your own changes on top
@@ -39,6 +40,20 @@ export function options(s, pattern, gear = owned(s)) {
 // Your favourite exercises (★): sessions pick them first.
 export const favourites = (s) => new Set(s?.favourites || []);
 
+// Your style (Me → Strength) decides what comes first for each kind of movement:
+// 'weights', 'mix' (push-ups and dips with your bodyweight, the rest with weights) or 'body'.
+export const STYLES = [['weights', 'Weights'], ['mix', 'Mix'], ['body', 'Bodyweight']];
+const LOADABLE = new Set(['squat', 'lunge', 'hinge', 'bridge', 'push', 'press', 'row', 'lats', 'rear', 'raise', 'curl', 'triceps', 'fly', 'carry']);
+const MIX_BODY = new Set(['push', 'triceps']);
+export function byStyle(s, pattern, pool) {
+  const style = s?.lift?.style || 'mix';
+  const bodyFirst = style === 'body' || (style === 'mix' && MIX_BODY.has(pattern));
+  if (!bodyFirst && !LOADABLE.has(pattern)) return pool;
+  const weighted = pool.filter(isWeighted);
+  const body = pool.filter((e) => !isWeighted(e));
+  return bodyFirst ? [...body, ...weighted] : [...weighted, ...body];
+}
+
 // When no exercise of a kind fits your gear (or you hid them all), Sweaty takes one of these
 // related kinds instead, so the session keeps training that part of you.
 export const FALLBACK = {
@@ -46,7 +61,8 @@ export const FALLBACK = {
   legcurl: ['bridge', 'hinge'], calves: ['plyo'], push: ['press', 'fly', 'triceps'], press: ['push', 'raise'],
   row: ['lats', 'rear'], lats: ['row', 'rear'], rear: ['row', 'lats'], raise: ['press', 'rear'],
   curl: ['row', 'lats'], triceps: ['push', 'press'], fly: ['push'], core: ['side'], side: ['core'],
-  hips: ['bridge', 'side'], carry: ['side', 'core'], plyo: ['squat', 'lunge'], drills: ['plyo'], mobility: [],
+  hips: ['bridge', 'side'], carry: ['side', 'core'], balance: ['press', 'core'], plyo: ['squat', 'lunge'],
+  drills: ['plyo'], mobility: [],
 };
 
 const range = (spec) => {
@@ -57,19 +73,44 @@ const range = (spec) => {
 // How many exercises fit in a session of 30, 45 or 60 minutes.
 const LIMIT = { 30: 4, 45: 6, 60: 8 };
 
+const extras = (ex) => ({ time: Boolean(ex.time), side: Boolean(ex.side), ...(ex.unit ? { unit: ex.unit } : {}), rest: REST[ex.pattern] ?? 60 });
+
+// The step you're on of a skill, as a workout item. When that step needs gear that isn't here
+// (or you hid it), the nearest easier step that fits, else the nearest harder one.
+export function skillItem(s, key, n, gear, { used = new Set(), sets = null } = {}) {
+  const sk = skills.skills[key];
+  if (!sk) return null;
+  const at = skills.step(key, n);
+  const fits = (j) => {
+    const e = find(s, sk.steps[j][0]);
+    return e && usable(e, gear) && !used.has(e.id) ? e : null;
+  };
+  const order = [at.n, ...Array.from({ length: at.n }, (_, k) => at.n - 1 - k), ...Array.from({ length: sk.steps.length - at.n - 1 }, (_, k) => at.n + 1 + k)];
+  const j = order.find((k) => fits(k));
+  if (j === undefined) return null;
+  const ex = fits(j);
+  const st = skills.step(key, j);
+  return {
+    slot: `skill.${key}`, id: ex.id, sets: sets ? Math.min(sets, st.sets) : st.sets, reps: st.range, target: st.range.slice(),
+    ...extras(ex), skill: key, step: st.n, steps: st.total, ...(j !== at.n ? { otherStep: true } : {}),
+  };
+}
+
 // A session ready to do: { key, name, routine, minutes, items: [{ slot, id, sets, target, … }] }.
 // mod.early (first two weeks): at most 2 sets. mod.deload (easy weeks): one set less.
 // mod.gear: the equipment at hand ([] = none, e.g. away from home). mod.week: the plan's week.
+// mod.skill: the skill to practise first. mod.levels: the step you're on of each skill.
 //
 // Which exercise fills a slot: the one you swapped in for good; else a favourite of that kind
 // (with several, they take turns every 4 weeks — long enough to get stronger at each);
-// else the first of that kind in the library; else a stand-in of a related kind.
+// else the first of that kind for your style; else a stand-in of a related kind.
 export function build(s, key, mod = {}) {
   const tpl = template(key);
   if (!tpl) return null;
   const routine = isRoutine(key);
   const limit = routine ? Infinity : LIMIT[s.lift?.minutes] || 6;
   const gear = mod.gear ? new Set(mod.gear) : owned(s);
+  const levelOf = (k) => mod.levels?.[k] ?? skills.base(s, k).n;
   const favs = favourites(s);
   const block = Math.floor((mod.week || 0) / 4);
   const choose = (pool, pick) => {
@@ -78,6 +119,16 @@ export function build(s, key, mod = {}) {
   };
   const used = new Set();
   const items = [];
+  const add = (it) => { if (it) { items.push(it); used.add(it.id); } };
+  if (key === 'skills') {
+    // Skill practice: a wrist warm-up for hand balancing, then each of your skills.
+    const list = skills.chosen(s);
+    const wrists = find(s, 'wrist-prep');
+    if (wrists && list.some((k) => skills.skills[k].wrists)) add({ slot: 'skills.wrists', id: wrists.id, sets: 1, reps: wrists.time, target: wrists.time.slice(), ...extras(wrists) });
+    for (const k of list) add(skillItem(s, k, levelOf(k), gear, { used, sets: 3 }));
+  } else if (!routine && mod.skill) {
+    add(skillItem(s, mod.skill, levelOf(mod.skill), gear, { used }));
+  }
   tpl.slots.forEach(([spec, sets, reps], n) => {
     if (items.length >= limit) return;
     const slot = `${key}.${n}`;
@@ -97,9 +148,9 @@ export function build(s, key, mod = {}) {
         pick = Number(v) || 0;
       }
       if (!ex && pattern) {
-        let pool = options(s, pattern, gear).filter((e) => !used.has(e.id));
+        let pool = byStyle(s, pattern, options(s, pattern, gear).filter((e) => !used.has(e.id)));
         for (const other of pool.length ? [] : FALLBACK[pattern] || []) {
-          pool = options(s, other, gear).filter((e) => !used.has(e.id));
+          pool = byStyle(s, other, options(s, other, gear).filter((e) => !used.has(e.id)));
           if (pool.length) { standIn = true; break; }
         }
         if (pool.length) ex = choose(pool, pick);
@@ -114,7 +165,7 @@ export function build(s, key, mod = {}) {
     items.push({
       slot, id: ex.id, sets: count, reps: repRange,
       target: ex.time ? ex.time.slice() : repRange,
-      time: Boolean(ex.time), side: Boolean(ex.side), rest: REST[ex.pattern] ?? 60,
+      ...extras(ex),
       ...(standIn ? { standIn: true } : {}),
     });
   });
@@ -141,6 +192,7 @@ export function stepFor(s, ex) {
 // What to do this time, from last time ("double progression"): when every set reached the top of
 // the rep range, go heavier (or to the harder version); otherwise the same, and beat it by a rep.
 export function advice(s, ex, item, last) {
+  if (item.skill) return skillAdvice(s, ex, item, last);
   const weighted = isWeighted(ex);
   if (!last || !last.sets?.length) {
     if (weighted) return { text: 'First time: pick a weight you could lift 2–3 more times than the top of the range.' };
@@ -169,6 +221,18 @@ export function advice(s, ex, item, last) {
   return { text: `${said}. Try to beat it.` };
 }
 
+// For the step of a skill: how far you are, and what moves you up.
+function skillAdvice(s, ex, item, last) {
+  const sk = skills.skills[item.skill];
+  const unit = item.time ? ' s' : item.unit === 'steps' ? ' steps' : '';
+  const top = `${item.target[1]}${unit}${item.side ? ' each side' : ''}`;
+  const next = item.step + 1 < item.steps ? find(s, sk.steps[item.step + 1][0]) : null;
+  const goal = next ? `${skills.NEED} sets of ${top} and you move up to ${next.name}.` : `The last step of ${sk.name.toLowerCase()}: ${skills.NEED} sets of ${top} and you’ve got it. Then keep going for more.`;
+  if (!last?.sets?.length) return { text: `New step! Take your time to find the position. ${goal}` };
+  const done = last.sets.map((st) => Number(item.time ? st.s : st.r) || 0);
+  return { text: `Last time: ${done.join(', ')}${unit}. ${goal}` };
+}
+
 // The sets of an exercise, filled in from last time so you only have to tick them off.
 export function prefill(item, ex, last, adv) {
   const weighted = isWeighted(ex);
@@ -183,9 +247,10 @@ export function prefill(item, ex, last, adv) {
   });
 }
 
-// "3 × 8–12" or "2 × 30–45 s each side"
-export function dose(item) {
+// "3 × 8–12" or "2 × 30–45 s each side". long: "3 × 8–12 reps".
+export function dose(item, { long = false } = {}) {
   const [lo, hi] = item.target;
   const what = lo === hi ? `${lo}` : `${lo}–${hi}`;
-  return `${item.sets} × ${what}${item.time ? ' s' : ''}${item.side ? ' each side' : ''}`;
+  const unit = item.time ? ' s' : item.unit === 'steps' ? ' steps' : long ? ' reps' : '';
+  return `${item.sets} × ${what}${unit}${item.side ? ' each side' : ''}`;
 }

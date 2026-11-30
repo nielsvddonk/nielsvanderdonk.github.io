@@ -4,7 +4,8 @@
 // yourself ("Change this day") is saved as a change on top of the plan.
 
 import { races, plan as P, rotation } from '../data/running.js';
-import { sessions, splits } from '../data/sessions.js';
+import { sessions, splitsOf } from '../data/sessions.js';
+import { chosen } from './skills.js';
 import { paces as calcPaces } from './paces.js';
 import { addDays, clamp, daysBetween, fmtKm, fmtPace, fmtTime, mondayOf, parseTime, sum, weekday } from './util.js';
 
@@ -239,40 +240,52 @@ function bestOrder(list, days, roles) {
   return best;
 }
 
+// The sessions of a week, by what you train for (Me → Strength) and how many days you lift.
+export function liftList(s, count, i = 0) {
+  const t = splitsOf(s?.lift?.focus);
+  if (count === 1) return [t[1][i % t[1].length]];
+  return (t[count] || t[7]).slice(0, count);
+}
+
 const orderCache = new Map();
-function liftDays(rhythm, roles, i) {
+function liftDays(s, rhythm, roles, i) {
   const days = rhythm.days.map((d, k) => (d.lift ? k : -1)).filter((k) => k >= 0);
   if (!days.length) return {};
-  let list = (splits[days.length] || splits[7]).slice(0, days.length);
-  if (days.length === 1) list = [splits[1][i % splits[1].length]];
+  const list = liftList(s, days.length, i);
   const key = JSON.stringify([list, days, roles]);
   if (!orderCache.has(key)) orderCache.set(key, bestOrder(list, days, roles));
   const order = orderCache.get(key);
   return Object.fromEntries(days.map((k, j) => [k, order[j]]));
 }
 
-function liftInfo(key, { i, ph, cut }) {
+// n: the how-manieth strength session of the plan this is, so your skills take turns.
+function liftInfo(key, { s, i, ph, cut }, n) {
   const t = sessions[key];
   if (!t) return null;
-  return { key, name: t.name, legs: t.legs, mod: { early: i < 2, deload: cut || ['taper', 'recovery', 'race'].includes(ph.key), week: i } };
+  const list = chosen(s);
+  const skill = list.length ? list[n % list.length] : null;
+  return { key, name: t.name, legs: t.legs, mod: { early: i < 2, deload: cut || ['taper', 'recovery', 'race'].includes(ph.key), week: i, ...(skill ? { skill } : {}) } };
 }
 
 // The strength session for a day when you pick one yourself in "Change this day".
 export function liftFor(s, date, key) {
   const i = Math.max(0, weekIndex(s, date));
   const ph = phase(s, i);
-  return liftInfo(key, { i, ph, cut: isCutback(i, ph) });
+  return liftInfo(key, { s, i, ph, cut: isCutback(i, ph) }, i * 7 + weekday(date));
 }
 
-// The optional short routine: running drills before a hard run, core after an easy run,
-// mobility on rest days and after the long run.
-export function extraFor(day) {
+// The optional short routine: running drills before a hard run, mobility on rest days and after
+// the long run, and after an easy run: core, or your skills when you train for all-round muscle.
+export function extraFor(day, s) {
   if (day.lift) return null;
   const t = day.run?.type;
   if (t === 'race') return null;
   if (!t || t === 'long') return 'mobility';
-  if (t === 'easy' || t === 'recovery') return 'core';
   if (t === 'quality') return 'drills';
+  if (t === 'easy' || t === 'recovery') {
+    if (s?.lift?.focus === 'run') return 'core';
+    return chosen(s).length ? 'skills' : 'abs';
+  }
   return null;
 }
 
@@ -293,17 +306,18 @@ export function week(s, date, weekChange = null) {
   const p = runPaces(s);
   const rhythm = rhythmOf(s, weekChange);
   const roles = runRoles(rhythm);
-  const lifts = liftDays(rhythm, roles, i);
+  const lifts = liftDays(s, rhythm, roles, i);
+  const liftKeys = Object.keys(lifts).map(Number).sort((a, b) => a - b);
   const ctx = { s, i, ph, cut, L, p };
   let easyNumber = 0;
   const days = dates.map((d, k) => {
     let run = null;
     if (ph.key === 'race') run = raceWeekRun(ctx, d, roles[k]);
     else if (roles[k]) run = makeRun(ctx, roles[k], roles[k] === 'easy' ? easyNumber++ : 0);
-    let lift = lifts[k] ? liftInfo(lifts[k], ctx) : null;
+    let lift = lifts[k] ? liftInfo(lifts[k], ctx, i * liftKeys.length + liftKeys.indexOf(k)) : null;
     if (lift && ph.key === 'race') lift = lift.legs >= 2 ? null : { ...lift, optional: true };
     const day = { date: d, run, lift };
-    day.extra = extraFor(day);
+    day.extra = extraFor(day, s);
     return day;
   });
   return { ...head, phase: ph.key, wr: ph.wr, cutback: cut, longRun: L, days, km: sum(days, (d) => d.run?.km), ownWeek: Boolean(weekChange?.days) };
@@ -317,7 +331,7 @@ export function day(s, date, change, weekChange = null) {
     if ('run' in change) d.run = change.run;
     if ('lift' in change) d.lift = change.lift;
     d.changed = true;
-    d.extra = extraFor(d);
+    d.extra = extraFor(d, s);
   }
   return d;
 }
